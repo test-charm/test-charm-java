@@ -1,0 +1,13 @@
+dependencies {
+    testImplementation project(':jfactory-cucumber')
+    testImplementation project(':jfactory-repo-jpa')
+    testImplementation libs.test.cucumber
+    testImplementation libs.test.cucumber.picocontainer
+    testImplementation libs.test.jpa
+    testImplementation libs.test.h2
+    testImplementation libs.test.hibernate
+}
+
+// Keep test resources in the same root as compiled entities so the JPA
+// persistence unit can discover entities by package scanning.
+sourceSets.test.output.resourcesDir = sourceSets.test.java.destinationDirectory.get().asFile
