@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static java.util.stream.Collectors.toList;
 import static org.testcharm.util.ClassDefinition.guessClassName;
 import static org.testcharm.util.Sneaky.sneakyGet;
 
@@ -55,13 +56,26 @@ public class JavaExecutor {
     }
 
     public Class<?> classOf(String className) {
+        compileAsNeeded();
+        return Sneaky.get(() -> findDefinition(allCompiled, className).map(sneakyGet(d -> createUrlClassLoader()
+                .loadClass(d.className()))).orElseThrow(() -> new ClassNotFoundException(className)));
+    }
+
+    private void compileAsNeeded() {
         if (!unCompiled.isEmpty()) {
             allCompiled.addAll(javaCompiler.compile(unCompiled.values()));
             unCompiled.clear();
         }
-        return Sneaky.get(() -> findDefinition(allCompiled, className).map(sneakyGet(d ->
-                URLClassLoader.newInstance(Sneaky.get(() -> new URL[]{javaCompiler.getLocation().getAbsoluteFile().toURI().toURL()}))
-                        .loadClass(d.className()))).orElseThrow(() -> new ClassNotFoundException(className)));
+    }
+
+    public List<Class<?>> classes() {
+        compileAsNeeded();
+        URLClassLoader urlClassLoader = createUrlClassLoader();
+        return allCompiled.stream().map(sneakyGet(d -> urlClassLoader.loadClass(d.className()))).collect(toList());
+    }
+
+    private URLClassLoader createUrlClassLoader() {
+        return URLClassLoader.newInstance(Sneaky.get(() -> new URL[]{javaCompiler.getLocation().getAbsoluteFile().toURI().toURL()}));
     }
 
     private Optional<ClassDefinition> findDefinition(Set<ClassDefinition> definitions, String className) {
@@ -77,7 +91,6 @@ public class JavaExecutor {
 
     public JavaExecutor resetAll() {
         reset();
-        unCompiled.clear();
         allCompiled.clear();
         return this;
     }

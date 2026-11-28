@@ -2,6 +2,7 @@ package org.testcharm.util;
 
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -23,23 +24,7 @@ public class GenericBeanClass<T> extends BeanClass<T> {
 
     @SuppressWarnings("unchecked")
     public static <T> GenericBeanClass<T> create(Class<?> rawClass, Type... types) {
-        return (GenericBeanClass<T>) create(GenericType.createGenericType(new ParameterizedType() {
-
-            @Override
-            public Type[] getActualTypeArguments() {
-                return types;
-            }
-
-            @Override
-            public Type getRawType() {
-                return rawClass;
-            }
-
-            @Override
-            public Type getOwnerType() {
-                return null;
-            }
-        }));
+        return (GenericBeanClass<T>) create(GenericType.createGenericType(new SimpleParameterizedType(rawClass, types)));
     }
 
     @Override
@@ -67,5 +52,49 @@ public class GenericBeanClass<T> extends BeanClass<T> {
     @Override
     public Type getGenericType() {
         return genericType.getGenericType();
+    }
+
+    private static final class SimpleParameterizedType implements ParameterizedType {
+        private final Class<?> rawType;
+        private final Type[] actualTypeArguments;
+
+        private SimpleParameterizedType(Class<?> rawType, Type[] actualTypeArguments) {
+            this.rawType = rawType;
+            this.actualTypeArguments = actualTypeArguments;
+        }
+
+        @Override
+        public Type[] getActualTypeArguments() {
+            return actualTypeArguments;
+        }
+
+        @Override
+        public Type getRawType() {
+            return rawType;
+        }
+
+        @Override
+        public Type getOwnerType() {
+            return null;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o)
+                return true;
+            if (!(o instanceof ParameterizedType))
+                return false;
+            ParameterizedType that = (ParameterizedType) o;
+            return Objects.equals(getOwnerType(), that.getOwnerType())
+                    && Objects.equals(rawType, that.getRawType())
+                    && Arrays.equals(actualTypeArguments, that.getActualTypeArguments());
+        }
+
+        @Override
+        public int hashCode() {
+            return Arrays.hashCode(actualTypeArguments)
+                    ^ Objects.hashCode(getOwnerType())
+                    ^ Objects.hashCode(rawType);
+        }
     }
 }
