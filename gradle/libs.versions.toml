@@ -31,7 +31,7 @@ test-junit-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version
 test-junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version = "1.3.1" }
 test-mockito-inline = { module = "org.mockito:mockito-inline", version = "4.0.0" }
 test-assertj = { module = "org.assertj:assertj-core", version = "3.27.5" }
-test-lombok = { module = "org.projectlombok:lombok", version = "1.18.4" }
+test-lombok = { module = "org.projectlombok:lombok", version = "1.18.48" }
 test-zip4j = { module = "net.lingala.zip4j:zip4j", version = "2.10.0" }
 test-awaitility = { module = "org.awaitility:awaitility", version = "3.0.0" }
 test-h2 = { module = "com.h2database:h2", version = "1.4.200" }

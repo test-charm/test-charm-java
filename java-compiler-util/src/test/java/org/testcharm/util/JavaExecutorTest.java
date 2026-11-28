@@ -82,6 +82,17 @@ class JavaExecutorTest {
         }
 
         @Test
+        void compile_class_with_lombok_annotations() {
+            executor.addClass("import lombok.Data;\n@Data public class LombokBean { private String name; }");
+
+            executor.main().addDeclarations("LombokBean bean = new LombokBean()");
+            executor.main().addRegisters("bean.setName(\"hello\")");
+            executor.main().returnExpression("bean.getName()");
+
+            expect(executor.main().evaluate()).isEqualTo("hello");
+        }
+
+        @Test
         void execute_with_out_return() {
             executor.main().addDeclarations("int i=100");
 

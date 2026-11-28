@@ -35,6 +35,8 @@ public class JavaExecutor {
 
     private ExecutorMain executorMain = new ExecutorMain(this);
 
+    private Object attachment;
+
     public String addClass(String sourceCode) {
         sourceCode = String.join("\n", dependencies) + "\n" + sourceCode;
         String className = guessClassName(sourceCode);
@@ -101,5 +103,13 @@ public class JavaExecutor {
 
     public List<String> dependencies() {
         return dependencies;
+    }
+
+    public Object getAttachment() {
+        return attachment;
+    }
+
+    public void setAttachment(Object attachment) {
+        this.attachment = attachment;
     }
 }

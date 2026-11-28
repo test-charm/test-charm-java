@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.util.Collections.emptyList;
+import static java.util.Collections.singletonList;
 import static java.util.stream.Collectors.groupingBy;
 import static javax.tools.ToolProvider.getSystemJavaCompiler;
 
@@ -88,13 +89,54 @@ public class JavaCompiler {
                 classPath.add(new File(path));
             classPath.add(getLocation());
             standardFileManager.setLocation(StandardLocation.CLASS_PATH, classPath);
-            if (!systemJavaCompiler.getTask(null, standardFileManager, diagnostics, null, null, definitions).call()) {
+            JavaFileManager fileManager = fileManagerForProcessors(systemJavaCompiler, standardFileManager);
+            if (!systemJavaCompiler.getTask(null, fileManager, diagnostics, compileOptions(), null, definitions).call()) {
                 System.out.println(diagnostics.getDiagnostics().stream().filter(d -> d.getSource() != null).collect(groupingBy(Diagnostic::getSource))
                         .entrySet().stream().map(this::compileResults).collect(Collectors.joining("\n")));
                 throw new IllegalStateException("Failed to compile java code: \n");
             }
             return definitions;
         });
+    }
+
+    /**
+     * javac loads annotation processors from the compile class path. On Java 8 that class loader
+     * has the application class loader as its parent, which can't see javac's internal classes
+     * (they live in tools.jar), so processors like Lombok fail to initialize. Rebuild the
+     * processor class loader with javac's own class loader as the parent, and load Lombok itself
+     * child-first so it doesn't get picked up from the application class loader above it.
+     */
+    private static JavaFileManager fileManagerForProcessors(javax.tools.JavaCompiler compiler,
+                                                            StandardJavaFileManager standardFileManager) {
+        return new ForwardingJavaFileManager<StandardJavaFileManager>(standardFileManager) {
+            @Override
+            public ClassLoader getClassLoader(Location location) {
+                List<URL> urls = new ArrayList<>();
+                for (File file : standardFileManager.getLocation(location))
+                    urls.add(Sneaky.get(() -> file.toURI().toURL()));
+                return new URLClassLoader(urls.toArray(new URL[0]), compiler.getClass().getClassLoader()) {
+                    @Override
+                    public Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                        if (!name.startsWith("lombok."))
+                            return super.loadClass(name, resolve);
+                        synchronized (getClassLoadingLock(name)) {
+                            Class<?> loaded = findLoadedClass(name);
+                            if (loaded == null)
+                                loaded = findClass(name);
+                            if (resolve)
+                                resolveClass(loaded);
+                            return loaded;
+                        }
+                    }
+                };
+            }
+        };
+    }
+
+    private List<String> compileOptions() {
+        String version = System.getProperty("java.specification.version");
+        int major = Integer.parseInt(version.startsWith("1.") ? version.substring(2) : version);
+        return major >= 23 ? singletonList("-proc:full") : null;
     }
 
     public File getLocation() {
